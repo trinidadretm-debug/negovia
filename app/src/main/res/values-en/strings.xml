@@ -325,7 +325,7 @@
     <string name="make_credit_note">Create credit note</string>
     <string name="void_doc">Void</string>
     <string name="void_title">Void this document?</string>
-    <string name="void_body">It keeps its number and stays marked as void. This cannot be undone.</string>
+    <string name="void_body">It keeps its number and is marked as void. This cannot be undone. Afterwards you can delete it to remove it from your records.</string>
     <string name="void_body_ncf">The NCF is voided and will not be reused. Remember to report it to the DGII in form 608. This cannot be undone.</string>
     <string name="doc_voided">Document voided</string>
     <string name="edit_quote_title">Edit this quote?</string>
@@ -737,4 +737,9 @@
     <string name="no_due">No due date</string>
     <string name="walk_in">Walk-in customer</string>
     <string name="walk_in_detail">For sales without customer details</string>
+    <string name="err_credit_note_first">Delete this invoice\'s credit note first</string>
+    <string name="doc_deleted">Document deleted</string>
+    <string name="delete_doc_title">Delete %1$s?</string>
+    <string name="delete_doc_body">It will be deleted permanently and its number will not be used again. This cannot be undone.</string>
+    <string name="delete_doc_body_payments">It will be deleted permanently, along with its voided payments and their receipts. Its number will not be used again. This cannot be undone.</string>
 </resources>

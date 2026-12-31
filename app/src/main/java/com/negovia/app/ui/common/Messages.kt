@@ -71,6 +71,7 @@ val ErrorCode.textRes: Int
         ErrorCode.PAYMENT_DATE -> R.string.err_payment_date
         ErrorCode.HAS_PAYMENTS -> R.string.err_has_payments
         ErrorCode.HAS_CREDIT_NOTES -> R.string.err_has_credit_notes
+        ErrorCode.CREDIT_NOTE_FIRST -> R.string.err_credit_note_first
         ErrorCode.CREDIT_TOO_HIGH -> R.string.err_credit_too_high
         ErrorCode.QUOTE_NOT_ACCEPTED -> R.string.err_quote_not_accepted
         ErrorCode.CATEGORY_EMPTY, ErrorCode.NAME_EMPTY -> R.string.err_name_empty

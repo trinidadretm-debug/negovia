@@ -321,4 +321,47 @@ class RepositoryTest {
         assertEquals(com.negovia.app.domain.NcfType.B02, docs.defaultNcfType(clients.get(generic.id)))
         expect(ErrorCode.TAX_ID_REQUIRED) { docs.issue(docs.saveDraft(docs.newDraft(DocKind.INVOICE, clients.get(generic.id)).copy(ncfType = "B01"), sample)) }
     }
+
+    @Test fun `eliminar una factura sin NCF no deja restos ni repite su numero`() = runBlocking<Unit> {
+        val id = issued()
+        val receipt = pays.receipt(pay(id, 100_000))!!
+        pays.void(receipt.paymentId)
+        expect(ErrorCode.NOT_EDITABLE) { docs.delete(id) }
+        docs.void(id)
+        docs.delete(id)
+        assertNull(docs.get(id))
+        assertNull(db.payments().get(receipt.paymentId))
+        assertNull(db.payments().receipt(receipt.id))
+        assertTrue(db.documents().lines(id).isEmpty())
+        assertTrue(moves.observeAll().first().isEmpty())
+        assertEquals(2, docs.get(issued())!!.number)
+    }
+
+    @Test fun `eliminar respeta las notas de credito, las cotizaciones convertidas y el NCF`() = runBlocking<Unit> {
+        val invoice = issued()
+        val note = docs.startCreditNote(invoice)
+        docs.issue(note)
+        docs.void(note)
+        docs.void(invoice)
+        expect(ErrorCode.CREDIT_NOTE_FIRST) { docs.delete(invoice) }
+        docs.delete(note)
+        docs.delete(invoice)
+        // Borrar la cotización conserva su factura; borrar la factura permite convertir de nuevo.
+        val quote = docs.issue(draft(DocKind.QUOTE))
+        docs.setQuoteStatus(quote, StoredStatus.ACCEPTED)
+        val first = docs.convertToInvoice(quote).invoiceId
+        docs.void(first)
+        docs.delete(first)
+        val made = docs.convertToInvoice(quote).invoiceId
+        docs.void(quote)
+        docs.delete(quote)
+        assertNull(docs.get(made)!!.relatedId)
+        // Un comprobante fiscal no se elimina, ni siquiera anulado.
+        settings.update { it.copy(fiscalMode = FiscalMode.NCF) }
+        fiscal.save(FiscalSequenceEntity(type = "B02", fromNumber = 1, toNumber = 9, nextNumber = 1))
+        val fiscalInvoice = issued()
+        expect(ErrorCode.NOT_EDITABLE) { docs.delete(fiscalInvoice) }
+        docs.void(fiscalInvoice)
+        expect(ErrorCode.NOT_EDITABLE) { docs.delete(fiscalInvoice) }
+    }
 }

@@ -111,7 +111,10 @@ El borrador se guarda solo mientras escribes: si cierras la app, sigue en **Docu
 
 - **Editar** cambia una factura emitida y conserva su número. El total no puede quedar por debajo de lo cobrado.
 - Una factura **con NCF** no se edita: se corrige con **Hacer nota de crédito**.
-- **Anular** exige anular antes sus cobros.
+- **Anular** (menú **⋮**) conserva el número y el historial. Exige anular antes sus cobros.
+- **Eliminar** aparece en el menú **⋮** cuando el documento ya está anulado, y lo quita del registro para siempre. Su número no se vuelve a usar. Un documento **con NCF** se queda anulado: no se elimina.
+
+<img src="img/eliminar.png" width="280" alt="Eliminar una factura anulada">
 
 ## 9. Enviar por WhatsApp o correo
 

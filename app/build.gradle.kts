@@ -20,8 +20,8 @@ android {
         minSdk = 26
         targetSdk = 37
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
         // Repositorio público donde se publican los APK: la app busca ahí las versiones nuevas.
         buildConfigField("String", "UPDATE_REPO", "\"${providers.gradleProperty("negovia.updateRepo").get()}\"")
     }

@@ -333,7 +333,7 @@
     <string name="make_credit_note">Hacer nota de crédito</string>
     <string name="void_doc">Anular</string>
     <string name="void_title">¿Anular este documento?</string>
-    <string name="void_body">Conserva su número y queda como anulado. No se puede deshacer.</string>
+    <string name="void_body">Conserva su número y queda como anulado. No se puede deshacer. Después podrás eliminarlo si quieres quitarlo del registro.</string>
     <string name="void_body_ncf">El NCF queda anulado y no se reutiliza. Recuerda reportarlo a la DGII en el formato 608. No se puede deshacer.</string>
     <string name="doc_voided">Documento anulado</string>
     <string name="edit_quote_title">¿Editar esta cotización?</string>
@@ -748,4 +748,9 @@
     <string name="no_due">Sin vencimiento</string>
     <string name="walk_in">Cliente ocasional</string>
     <string name="walk_in_detail">Para ventas sin datos del cliente</string>
+    <string name="err_credit_note_first">Primero elimina la nota de crédito de esta factura</string>
+    <string name="doc_deleted">Documento eliminado</string>
+    <string name="delete_doc_title">¿Eliminar %1$s?</string>
+    <string name="delete_doc_body">Se borrará para siempre y su número no se volverá a usar. No se puede deshacer.</string>
+    <string name="delete_doc_body_payments">Se borrará para siempre, junto con sus cobros anulados y sus recibos. Su número no se volverá a usar. No se puede deshacer.</string>
 </resources>

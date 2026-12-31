@@ -289,6 +289,30 @@ class DocumentRepository @Inject constructor(
         dao.update(doc.copy(status = StoredStatus.VOID, updatedAt = System.currentTimeMillis()))
     }
 
+    /** Qué impide eliminar el documento, o null si se puede. Primero se anula; con NCF, anulado se queda. */
+    suspend fun deleteProblem(id: Long): ErrorCode? {
+        val doc = dao.get(id) ?: return ErrorCode.NOT_FOUND
+        return when {
+            doc.status != StoredStatus.VOID || doc.ncf != null -> ErrorCode.NOT_EDITABLE
+            dao.anyCreditNoteCount(id) > 0 -> ErrorCode.CREDIT_NOTE_FIRST
+            else -> null
+        }
+    }
+
+    /**
+     * Elimina para siempre un documento anulado sin NCF, con sus cobros ya anulados y sus recibos.
+     * El contador no retrocede: su número no se vuelve a dar. La factura hecha desde una cotización se conserva.
+     */
+    suspend fun delete(id: Long): String? = db.withTransaction {
+        deleteProblem(id)?.let { fail(it) }
+        val signature = dao.get(id)?.signaturePath
+        db.payments().deleteVoidedReceipts(id)
+        db.payments().deleteVoided(id)
+        dao.unlink(id)
+        if (dao.deleteVoided(id) != 1) fail(ErrorCode.NOT_EDITABLE)
+        signature
+    }
+
     suspend fun changeLanguage(id: Long, language: String) = db.withTransaction {
         dao.get(id)?.takeIf { it.number == null }?.let { dao.update(it.copy(language = language)) }
     }

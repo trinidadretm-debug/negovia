@@ -1,5 +1,9 @@
 package com.negovia.app.ui.documents
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import com.negovia.app.data.FileStore
 import com.negovia.app.ui.common.listState
 import com.negovia.app.ui.common.listCells
 import com.negovia.app.ui.common.filtered
@@ -203,7 +207,8 @@ fun DocumentsScreen(go: (Route) -> Unit, vm: DocumentsViewModel = hiltViewModel(
 
 @HiltViewModel
 class DocumentViewModel @Inject constructor(
-    state: SavedStateHandle, private val repo: DocumentRepository, private val payments: PaymentRepository, settings: SettingsRepository, messages: Messages,
+    state: SavedStateHandle, private val repo: DocumentRepository, private val payments: PaymentRepository, settings: SettingsRepository,
+    private val files: FileStore, messages: Messages,
 ) : BaseViewModel(messages) {
     val id = state.get<Long>("id") ?: 0L
     val row = repo.observe(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -218,8 +223,16 @@ class DocumentViewModel @Inject constructor(
     var busy by mutableStateOf(false)
         private set
 
-    init { launch { origin = repo.get(id)?.relatedId?.let { repo.get(it) } } }
-    fun refresh() = launch { editProblem = repo.editProblem(id) }
+    /** El documento ya no existe: la pantalla se cierra sola, también si se llegó a ella por un enlace viejo. */
+    var gone by mutableStateOf(false)
+        private set
+
+    init { launch { repo.observe(id).first { it == null }; gone = true } }
+    fun refresh() = launch {
+        val doc = repo.get(id) ?: return@launch
+        origin = doc.relatedId?.let { repo.get(it) }
+        editProblem = repo.editProblem(id)
+    }
 
     private fun once(block: suspend () -> Unit) { if (busy) return; busy = true; launch { try { block() } finally { busy = false } } }
     fun edit(go: (Long) -> Unit) = once { go(repo.startEdit(id)) }
@@ -227,6 +240,12 @@ class DocumentViewModel @Inject constructor(
     fun creditNote(go: (Long) -> Unit) = once { go(repo.startCreditNote(id)) }
     fun setStatus(s: StoredStatus) = once { repo.setQuoteStatus(id, s); refresh() }
     fun void() = once { repo.void(id); messages.show(R.string.doc_voided); refresh() }
+    fun askDelete(ask: () -> Unit) = once { repo.deleteProblem(id)?.let(messages::error) ?: ask() }
+    fun delete() = once {
+        val signature = repo.delete(id)
+        messages.show(R.string.doc_deleted)
+        signature?.let { withContext(Dispatchers.IO) { files.file(it).delete() } }
+    }
     fun voidPayment(paymentId: Long) = once { payments.void(paymentId); messages.show(R.string.payment_voided) }
 
     /** Un toque: la cotización aceptada pasa a factura emitida y pendiente de cobro. */
@@ -249,6 +268,7 @@ fun DocumentScreen(onBack: () -> Unit, go: (Route) -> Unit, vm: DocumentViewMode
     var voiding by rememberSaveable { mutableStateOf<Long?>(null) }
     val r = row
     androidx.compose.runtime.LaunchedEffect(r, payments.size) { vm.refresh() }
+    androidx.compose.runtime.LaunchedEffect(vm.gone) { if (vm.gone) onBack() }
     if (r == null) { NScreen("", onBack) { LoadingState() }; return }
     val d = r.doc
     val status = r.status()
@@ -342,10 +362,15 @@ fun DocumentScreen(onBack: () -> Unit, go: (Route) -> Unit, vm: DocumentViewMode
             }
             if (d.kind == DocKind.INVOICE && d.status == StoredStatus.ISSUED && balance.credited < balance.total) MenuRow(NIcons.Minus, stringResource(R.string.make_credit_note), { act { vm.creditNote { go(Route.Editor(it)) } } })
             if (d.status != StoredStatus.VOID) MenuRow(NIcons.Void, stringResource(R.string.void_doc), { act { confirm = "void" } }, color = N.colors.danger)
+            else if (d.ncf == null) MenuRow(NIcons.Delete, stringResource(R.string.delete), { act { vm.askDelete { confirm = "delete" } } }, color = N.colors.danger)
         }
     }
     when (confirm) {
         "void" -> ConfirmDialog(stringResource(R.string.void_title), stringResource(if (d.ncf != null) R.string.void_body_ncf else R.string.void_body), stringResource(R.string.void_doc), { confirm = ""; vm.void() }, { confirm = "" }, danger = true)
+        "delete" -> ConfirmDialog(
+            stringResource(R.string.delete_doc_title, "${kindName(d.kind)} $number"), stringResource(if (payments.isEmpty()) R.string.delete_doc_body else R.string.delete_doc_body_payments),
+            stringResource(R.string.delete), { confirm = ""; vm.delete() }, { confirm = "" }, danger = true,
+        )
         "convert" -> ConfirmDialog(stringResource(R.string.convert), stringResource(R.string.convert_ncf_body), stringResource(R.string.convert_short), { confirm = ""; convert() }, { confirm = "" })
         "accept" -> ConfirmDialog(stringResource(R.string.accept_quote), stringResource(R.string.accept_body), stringResource(R.string.accept_quote_short), { confirm = ""; vm.setStatus(StoredStatus.ACCEPTED) }, { confirm = "" })
         "edit" -> ConfirmDialog(stringResource(R.string.edit_quote_title), stringResource(R.string.edit_quote_body), stringResource(R.string.edit), { confirm = ""; vm.edit { go(Route.Editor(it)) } }, { confirm = "" })

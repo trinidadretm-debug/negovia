@@ -82,6 +82,10 @@ interface DocumentDao {
     @Insert suspend fun insert(d: DocumentEntity): Long
     @Update suspend fun update(d: DocumentEntity)
     @Query("DELETE FROM documents WHERE id = :id AND number IS NULL") suspend fun deleteDraft(id: Long)
+    @Query("SELECT COUNT(*) FROM documents WHERE relatedId = :id AND kind = 'CREDIT_NOTE'") suspend fun anyCreditNoteCount(id: Long): Int
+    @Query("UPDATE documents SET relatedId = NULL WHERE relatedId = :id") suspend fun unlink(id: Long)
+    /** Sin NCF: un comprobante fiscal emitido nunca se borra. */
+    @Query("DELETE FROM documents WHERE id = :id AND status = 'VOID' AND ncf IS NULL") suspend fun deleteVoided(id: Long): Int
 
     @Query("SELECT * FROM document_lines WHERE documentId = :id ORDER BY position") fun observeLines(id: Long): Flow<List<LineEntity>>
     @Query("SELECT * FROM document_lines WHERE documentId = :id ORDER BY position") suspend fun lines(id: Long): List<LineEntity>
@@ -114,6 +118,8 @@ interface PaymentDao {
     @Query("SELECT EXISTS(SELECT 1 FROM receipts WHERE number = :number)") suspend fun receiptNumberUsed(number: Int): Boolean
     @Insert suspend fun insertReceipt(r: ReceiptEntity): Long
     @Update suspend fun updateReceipt(r: ReceiptEntity)
+    @Query("DELETE FROM receipts WHERE paymentId IN (SELECT id FROM payments WHERE documentId = :id AND voidedAt IS NOT NULL)") suspend fun deleteVoidedReceipts(id: Long)
+    @Query("DELETE FROM payments WHERE documentId = :id AND voidedAt IS NOT NULL") suspend fun deleteVoided(id: Long)
 }
 
 @Dao
