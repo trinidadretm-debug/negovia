@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#0B69B7</color>
+    <color name="window">#FFFFFF</color>
+    <style name="Theme.Negovia" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+        <item name="colorAccent">@color/brand</item>
+    </style>
+</resources>

@@ -1,0 +1,3 @@
+# Código propio que Android compila por adelantado: la app abre y responde antes desde los primeros usos.
+HSPLcom/negovia/app/**;->**(**)**
+Lcom/negovia/app/**;
